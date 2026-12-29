@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Mi Plan Semanal</title>
+
+  <!-- Configuración PWA / iPhone (Añadir a pantalla de inicio) -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mi Plan">
+  <meta name="theme-color" content="#F4F6FA">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><defs><linearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22><stop offset=%220%25%22 stop-color=%22%234F46E5%22/><stop offset=%22100%25%22 stop-color=%22%2310B981%22/></linearGradient></defs><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22url(%23g)%22/><text x=%2250%22 y=%2267%22 font-size=%2252%22 text-anchor=%22middle%22 fill=%22white%22>✦</text></svg>">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --app-bg: #F4F6FA;
+      --card-bg: #FFFFFF;
+      --indigo: #4F46E5;
+      --indigo-soft: #EEF2FF;
+      --emerald: #10B981;
+      --emerald-soft: #ECFDF5;
+      --coral: #F97316;
+      --coral-soft: #FFF7ED;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-soft: rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(79, 70, 229, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.06) 0%, transparent 38%),
+        var(--app-bg);
+      background-attachment: fixed;
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Safe Area Insets para iPhone */
+    .safe-top {
+      padding-top: max(env(safe-area-inset-top), 14px);
+    }
+    .safe-bottom {
+      padding-bottom: max(env(safe-area-inset-bottom), 14px);
+    }
+    .main-scroll-pad {
+      padding-bottom: calc(108px + env(safe-area-inset-bottom));
+    }
+
+    /* Ocultar scrollbars horizontales */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Tarjeta premium */
+    .premium-card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* Cabecera translúcida */
+    .header-glass {
+      background: rgba(244, 246, 250, 0.82);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    }
+
+    /* Barra de navegación flotante estilo glassmorphism */
+    .floating-nav-wrap {
+      padding-bottom: max(env(safe-area-inset-bottom), 12px);
+    }
+    .floating-nav {
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.18), 0 2px 6px rgba(15, 23, 42, 0.06);
+      border-radius: 26px;
+    }
+
+    /* Micro-animaciones */
+    .press-effect {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, box-shadow 0.14s ease;
+    }
+    .press-effect:active {
+      transform: scale(0.965);
+      opacity: 0.92;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Barra de progreso animada */
+    .progress-track {
+      height: 5px;
+      background: rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #4F46E5 0%, #10B981 100%);
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Checkbox circular */
+    .ios-check {
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      border-radius: 50%;
+      border: 1.8px solid #CBD5E1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      background-color: #FFFFFF;
+    }
+    .ios-check.checked {
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      border-color: #10B981;
+      box-shadow: 0 4px 10px -2px rgba(16, 185, 129, 0.45);
+    }
+    .ios-check svg {
+      opacity: 0;
+      transform: scale(0.5);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-check.checked svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .item-checked-text {
+      text-decoration: line-through;
+      color: #94A3B8 !important;
+    }
+
+    /* Botones de series (1, 2, 3) */
+    .set-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      border: 1.5px solid #E2E8F0;
+      background: #F8FAFC;
+      color: #475569;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .set-btn:active {
+      transform: scale(0.9);
+    }
+    .set-btn.done {
+      background: linear-gradient(135deg, #4F46E5 0%, #10B981 100%);
+      border-color: transparent;
+      color: #FFFFFF;
+      box-shadow: 0 6px 14px -4px rgba(79, 70, 229, 0.45);
+    }
+
+    /* Botón de pestaña activo */
+    .tab-btn {
+      position: relative;
+      transition: color 0.18s ease, transform 0.14s ease;
+    }
+    .tab-btn:active {
+      transform: scale(0.92);
+    }
+    .tab-btn.active {
+      color: #4F46E5;
+    }
+    .tab-btn.active .tab-pill {
+      background: #EEF2FF;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       1. PANTALLA INICIAL (SELECTOR DE SEMANA)
+       ========================================== -->
+  <div id="week-selector-screen" class="hidden min-h-screen flex flex-col justify-center px-5 safe-top safe-bottom">
+    <div class="max-w-md w-full mx-auto">
+      <div class="mb-7 text-center">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-[22px] text-white shadow-lg mb-4" style="background: linear-gradient(135deg, #4F46E5 0%, #10B981 100%);">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <h1 class="text-[28px] font-extrabold tracking-tight text-slate-900">Mi Plan Semanal</h1>
+        <p class="text-[15px] text-slate-500 mt-1">Selecciona la semana activa para empezar</p>
+      </div>
+
+      <div class="space-y-3.5" id="week-buttons-container">
+        <!-- Generado dinámicamente -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       2. APLICACIÓN TRONCAL
+       ========================================== -->
+  <div id="main-app-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Cabecera fija con selector de semana y barra de progreso -->
+    <header class="sticky top-0 z-30 header-glass safe-top">
+      <div class="max-w-md mx-auto px-4 pt-1 pb-2">
+        <div class="flex items-center justify-between gap-2">
+          <button id="back-to-weeks-btn" class="inline-flex items-center gap-1 text-[#4F46E5] bg-white/90 px-3 py-1.5 rounded-full text-[13px] font-semibold shadow-sm border border-slate-200/70 press-effect">
+            <svg class="w-4 h-4 -ml-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+            </svg>
+            <span>Semanas</span>
+          </button>
+
+          <div id="header-week-badge" class="text-[13px] font-bold text-slate-800 truncate">
+            Semana 1 - Guardia A
+          </div>
+
+          <div id="header-progress-label" class="text-[12px] font-bold text-[#10B981] bg-[#ECFDF5] px-2.5 py-1 rounded-full min-w-[46px] text-center">
+            0%
+          </div>
+        </div>
+
+        <!-- Barra de progreso animada -->
+        <div id="header-progress-wrap" class="mt-2.5">
+          <div class="progress-track">
+            <div id="header-progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-selector horizontal (Días en Menú / Sesiones en Entreno) -->
+      <div id="sub-selector-wrapper" class="max-w-md mx-auto px-4 pb-2.5">
+        <div id="sub-selector" class="flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <!-- Generado dinámicamente -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Contenido principal -->
+    <main id="app-content" class="flex-1 max-w-md w-full mx-auto px-4 pt-3.5 main-scroll-pad">
+      <!-- Renderizado por pestaña -->
+    </main>
+
+    <!-- Barra de navegación inferior flotante glassmorphism -->
+    <div class="fixed bottom-0 left-0 right-0 z-40 px-4 floating-nav-wrap pointer-events-none">
+      <nav class="max-w-md mx-auto floating-nav pointer-events-auto">
+        <div class="grid grid-cols-4 h-[62px] px-1.5">
+          <button data-tab="menu" class="tab-btn active flex flex-col items-center justify-center gap-0.5 text-slate-400">
+            <span class="tab-pill px-3.5 py-1 rounded-full transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+              </svg>
+            </span>
+            <span class="text-[10px] font-semibold">Menú</span>
+          </button>
+
+          <button data-tab="entreno" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
+            <span class="tab-pill px-3.5 py-1 rounded-full transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>
+              </svg>
+            </span>
+            <span class="text-[10px] font-semibold">Entreno</span>
+          </button>
+
+          <button data-tab="compra" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
+            <span class="tab-pill px-3.5 py-1 rounded-full transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
+              </svg>
+            </span>
+            <span class="text-[10px] font-semibold">Compra</span>
+          </button>
+
+          <button data-tab="batch" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
+            <span class="tab-pill px-3.5 py-1 rounded-full transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+              </svg>
+            </span>
+            <span class="text-[10px] font-semibold">Batch</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Modal elegante de confirmación (sin usar confirm/alert nativos) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] px-7">
+    <div class="bg-white w-full max-w-[300px] rounded-[22px] overflow-hidden text-center shadow-2xl border border-slate-100">
+      <div class="px-5 pt-5 pb-4">
+        <h3 id="modal-title" class="text-[17px] font-bold text-slate-900">Reiniciar</h3>
+        <p id="modal-desc" class="text-[14px] text-slate-500 mt-1">¿Quieres desmarcar los elementos?</p>
+      </div>
+      <div class="grid grid-cols-2 border-t border-slate-100">
+        <button id="modal-cancel-btn" class="py-3.5 text-[15px] font-medium text-slate-600 border-r border-slate-100 active:bg-slate-50">Cancelar</button>
+        <button id="modal-confirm-btn" class="py-3.5 text-[15px] font-bold text-rose-500 active:bg-rose-50">Reiniciar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // DATOS DE ENTRENAMIENTO (POR TIPO DE SESIÓN, NO POR DÍAS)
+    // =========================================================
+    const SESSIONS = {
+      A: {
+        id: "A",
+        short: "Sesión A",
+        titulo: "Sesión A — Pierna/Glúteo + Empuje",
+        tipo: "gym",
+        ejercicios: [
+          { nombre: "Sentadilla en multipower o hack squat", series: "3 x 8-10", numSets: 3 },
+          { nombre: "Hip Thrust en máquina o barra", series: "3 x 10-12", numSets: 3 },
+          { nombre: "Press banca inclinado con mancuernas", series: "3 x 10-12", numSets: 3 },
+          { nombre: "Remo en polea baja", series: "3 x 12", numSets: 3 },
+          { nombre: "Elevaciones laterales con mancuernas", series: "3 x 15", numSets: 3 }
+        ]
+      },
+      B: {
+        id: "B",
+        short: "Sesión B",
+        titulo: "Sesión B — Espalda + Posterior",
+        tipo: "gym",
+        ejercicios: [
+          { nombre: "Peso muerto rumano", series: "3 x 8-10", numSets: 3 },
+          { nombre: "Jalón al pecho en polea", series: "3 x 10-12", numSets: 3 },
+          { nombre: "Zancadas búlgaras con mancuernas", series: "3 x 10 / pierna", numSets: 3 },
+          { nombre: "Press militar mancuernas sentada", series: "3 x 10-12", numSets: 3 },
+          { nombre: "Plancha abdominal", series: "3 x 45-60 seg", numSets: 3 }
+        ]
+      },
+      C: {
+        id: "C",
+        short: "Sesión C",
+        titulo: "Sesión C — Full Body + Glúteo/Brazos",
+        tipo: "gym",
+        ejercicios: [
+          { nombre: "Prensa de piernas", series: "3 x 12", numSets: 3 },
+          { nombre: "Abductor en máquina sentada", series: "3 x 15-20", numSets: 3 },
+          { nombre: "Remo mancuerna a una mano", series: "3 x 10-12 / lado", numSets: 3 },
+          { nombre: "Fondos asistidos o Press banca plano", series: "3 x 10-12", numSets: 3 },
+          { nombre: "Curl bíceps + Extensión tríceps polea", series: "3 x 12-15", numSets: 3 }
+        ]
+      },
+      D: {
+        id: "D",
+        short: "Sesión D",
+        titulo: "Sesión D — Running",
+        tipo: "running",
+        opciones: [
+          { titulo: "Opción 1 · Zona 2 continuo", detalle: "35-40 min ritmo suave constante" },
+          { titulo: "Opción 2 · Intervalos", detalle: "5' calentar + 8x(1' rápido / 2' suave) + 5' enfriar (34 min)" }
+        ]
+      }
+    };
+
+    const DAYS = [
+      { key: "Lun", short: "L" },
+      { key: "Mar", short: "M" },
+      { key: "Mié", short: "X" },
+      { key: "Jue", short: "J" },
+      { key: "Vie", short: "V" },
+      { key: "Sáb", short: "S" },
+      { key: "Dom", short: "D" }
+    ];
+
+    // =========================================================
+    // DATOS EXACTOS DE LAS 4 SEMANAS
+    // =========================================================
+    const PLAN_DATA = {
+      "1G_A": {
+        id: "1G_A",
+        label: "Semana 1 - Guardia A",
+        badge: "1 guardia: miércoles | 4 entrenos",
+        icon: "🌤️",
+        gradient: "from-indigo-500 to-blue-500",
+        guardiaDays: ["Mié"],
+        salienteDays: ["Jue"],
+        sessionIds: ["A", "B", "C", "D"],
+        menu: {
+          Lun: {
+            desayuno: "2 tostadas integrales (60g), 2 huevos, 50g aguacate, tomate, café con bebida de avena",
+            comida: "65g arroz, 150g pollo, 150g brócoli, 1 cdta AOVE",
+            snack: "200g yogur griego ligero, 1 kiwi, 15g nueces",
+            cena: "160g salmón, 200g patata, 100g espárragos verdes"
+          },
+          Mar: {
+            desayuno: "50g avena, 200g queso batido 0%, 100g arándanos, 10g nueces",
+            comida: "180g lentejas, 150g lomo cerdo, 75g pimiento rojo, 75g zanahoria, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 manzana, café con bebida de avena",
+            cena: "180g merluza, 150g patata, 150g brócoli"
+          },
+          Mié: {
+            desayuno: "2 tostadas integrales (60g), 60g pavo +90%, 50g aguacate, tomate, café con bebida de avena",
+            comida: "85g pasta, 160g pavo, 80g calabacín, 70g tomate, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 manzana, café con bebida de avena",
+            snackExtra: "200g queso batido 0%, 15g almendras, 1 plátano",
+            cena: "55g arroz, 150g pollo, 150g judías verdes, 1 cdta AOVE"
+          },
+          Jue: {
+            desayuno: "50g avena, 200ml bebida de avena, 1 cazo whey, 1/2 plátano, 10g nueces",
+            comida: "160g garbanzos, 150g merluza, 150g espinacas, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 15g almendras, 1 naranja",
+            cena: "170g lubina, 150g patata, 75g champiñones, 75g espárragos verdes"
+          },
+          Vie: {
+            desayuno: "2 tostadas integrales (60g), 1 huevo, 100ml claras, 50g espinacas, 1 cdta AOVE",
+            comida: "75g pasta, 150g ternera picada, 100g tomate natural, 50g cebolla, 1 cdta AOVE",
+            snack: "1 cazo whey, 250ml bebida de avena, 1 plátano pequeño",
+            cena: "2 huevos, 100ml claras, 60g espinacas, 60g champiñones, 1 rebanada pan integral"
+          },
+          Sáb: {
+            desayuno: "200g yogur griego ligero, 40g avena, 100g fresas, 15g almendras",
+            comida: "65g arroz, 150g pollo, 80g calabacín, 70g champiñones, 1 cdta AOVE",
+            snack: "3 tortitas arroz, 60g pavo +90%, 1 mandarina",
+            cena: "160g salmón, 180g patata, 150g judías verdes"
+          },
+          Dom: {
+            desayuno: "50g avena, 1 huevo, 100ml claras, 1/2 plátano, café con bebida de avena",
+            comida: "180g alubias blancas, 160g lubina, 100g judías verdes, 50g tomate, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 100g frutos rojos, 15g almendras",
+            cena: "170g merluza, 150g patata, 75g pimiento rojo, 75g calabacín"
+          }
+        },
+        compra: {
+          "Carnes": ["Pechuga pollo 450g", "Pechuga pavo 160g", "Lomo cerdo 150g", "Ternera picada 150g", "Pavo +90% lonchas 240g"],
+          "Pescados": ["Merluza 500g", "Salmón 320g", "Lubina 330g"],
+          "Huevos y Lácteos": ["Huevos 8 uds + 200ml claras", "Queso batido 0% 600g", "Yogur griego ligero 400g"],
+          "Bebida vegetal": ["Bebida de avena 1L", "Proteína whey"],
+          "Hidratos": ["Arroz 185g", "Pasta 160g", "Patatas 830g", "Avena 190g", "Pan integral 1 paq", "Tortitas maíz/arroz 1 paq"],
+          "Legumbres": ["Lentejas 1 bote (400g)", "Garbanzos 1 bote (400g)", "Alubias blancas 1 bote (400g)"],
+          "Verduras": ["Brócoli 300g", "Judías verdes 400g", "Calabacín 235g", "Espinacas 260g", "Espárragos verdes 175g", "Pimiento rojo 150g", "Champiñones 205g", "Zanahoria 75g", "Tomate natural 220g", "Cebolla 50g"],
+          "Fruta": ["Kiwi 1 ud", "Arándanos 100g", "Manzana 2 uds", "Plátano 3 uds", "Naranja 1 ud", "Fresas 100g", "Mandarina 1 ud", "Frutos rojos 100g"],
+          "Grasas": ["Aguacate 100g (1 ud)", "Nueces 35g", "Almendras 60g", "AOVE"]
+        },
+        batch: {
+          cantidades: [
+            "Arroz blanco: 185g", "Pasta: 160g", "Patata: 830g",
+            "Pollo: 450g", "Pavo: 160g", "Lomo cerdo: 150g", "Ternera picada: 150g",
+            "Merluza: 500g", "Salmón: 320g", "Lubina: 330g",
+            "Lentejas: 180g", "Garbanzos: 160g", "Alubias blancas: 180g",
+            "Brócoli: 300g", "Judías verdes: 400g", "Calabacín: 235g", "Espinacas: 260g",
+            "Espárragos verdes: 175g", "Pimiento rojo: 150g", "Champiñones: 205g", "Zanahoria: 75g", "Tomate: 220g", "Cebolla: 50g"
+          ],
+          tuppers: [
+            { id: "#1", titulo: "Lun Comida", detalle: "65g arroz + 150g pollo + 150g brócoli + AOVE", guardia: false },
+            { id: "#2", titulo: "Mar Comida", detalle: "180g lentejas + 150g lomo cerdo + 75g pimiento rojo + 75g zanahoria + AOVE", guardia: false },
+            { id: "#3", titulo: "Mié Comida", detalle: "85g pasta + 160g pavo + 80g calabacín + 70g tomate + AOVE", guardia: true },
+            { id: "#4", titulo: "Mié Cena", detalle: "55g arroz + 150g pollo + 150g judías verdes + AOVE", guardia: true },
+            { id: "#5", titulo: "Mié Snack Extra", detalle: "200g queso batido 0% + 15g almendras + 1 plátano", guardia: true },
+            { id: "#6", titulo: "Jue Comida", detalle: "160g garbanzos + 150g merluza + 150g espinacas + AOVE", guardia: false },
+            { id: "#7", titulo: "Vie Comida", detalle: "75g pasta + 150g ternera + 100g tomate + 50g cebolla + AOVE", guardia: false },
+            { id: "#8", titulo: "Sáb Comida", detalle: "65g arroz + 150g pollo + 80g calabacín + 70g champiñones + AOVE", guardia: false },
+            { id: "#9", titulo: "Dom Comida", detalle: "180g alubias + 160g lubina + 100g judías verdes + 50g tomate + AOVE", guardia: false }
+          ],
+          cronograma: [
+            { tiempo: "0-20'", tarea: "Poner a cocer arroz (185g), pasta (160g) y patata (830g)" },
+            { tiempo: "20-45'", tarea: "Lavar y trocear verduras; hornear brócoli, calabacín, pimiento y espárragos" },
+            { tiempo: "45-80'", tarea: "Cocinar carnes en sartén/plancha: pollo, pavo, lomo y ternera" },
+            { tiempo: "80-100'", tarea: "Saltear verduras de sartén (judías, espinacas, champiñones, zanahoria, cebolla)" },
+            { tiempo: "100-120'", tarea: "Escurrir legumbres, montar tuppers #1 al #9 y etiquetar los de Guardia" }
+          ]
+        }
+      },
+
+      "1G_B": {
+        id: "1G_B",
+        label: "Semana 1 - Guardia B",
+        badge: "1 guardia: viernes | 4 entrenos",
+        icon: "🌿",
+        gradient: "from-emerald-500 to-teal-500",
+        guardiaDays: ["Vie"],
+        salienteDays: ["Sáb"],
+        sessionIds: ["A", "B", "C", "D"],
+        menu: {
+          Lun: {
+            desayuno: "2 tostadas integrales, 2 huevos, 50g aguacate, café con bebida de avena",
+            comida: "75g pasta, 150g pavo, 100g calabacín, 50g cebolla, 1 cdta AOVE",
+            snack: "200g yogur griego ligero, 1 naranja, 15g almendras",
+            cena: "170g lubina, 180g patata, 150g espinacas"
+          },
+          Mar: {
+            desayuno: "50g avena, 200g queso batido 0%, 100g fresas, 10g almendras",
+            comida: "65g arroz, 150g salmón, 150g brócoli, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 manzana",
+            cena: "170g merluza, 150g patata, 150g espárragos verdes"
+          },
+          Mié: {
+            desayuno: "2 tostadas integrales, 60g pavo +90%, tomate, 50g aguacate, café con bebida de avena",
+            comida: "180g alubias, 150g lomo cerdo, 75g pimiento rojo, 75g zanahoria, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 15g nueces, 1 pera",
+            cena: "160g salmón, 160g patata, 150g judías verdes"
+          },
+          Jue: {
+            desayuno: "50g avena, 200ml bebida de avena, 1 cazo whey, 1/2 manzana",
+            comida: "75g pasta, 150g ternera magra, 80g brócoli, 70g champiñones, 1 cdta AOVE",
+            snack: "1 cazo whey, 250ml bebida de avena, 1/2 plátano",
+            cena: "170g merluza, 150g patata, 150g espárragos verdes"
+          },
+          Vie: {
+            desayuno: "2 tostadas integrales, 60g pavo +90%, 1 huevo duro, café con bebida de avena",
+            comida: "75g arroz, 160g pollo, 100g judías verdes, 50g zanahoria, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 manzana, café con bebida de avena",
+            snackExtra: "200g queso batido 0%, 15g almendras, 1 plátano",
+            cena: "65g pasta, 150g pavo, 150g calabacín, 1 cdta AOVE"
+          },
+          Sáb: {
+            desayuno: "200g yogur griego ligero, 40g avena, 1 kiwi, 10g nueces",
+            comida: "180g garbanzos, 160g merluza, 80g espinacas, 70g tomate, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 15g almendras, 100g frutos rojos",
+            cena: "2 huevos, 100ml claras, 60g espinacas, 60g champiñones, 1 tostada integral"
+          },
+          Dom: {
+            desayuno: "50g avena, 1 huevo, 100ml claras, 100g arándanos",
+            comida: "65g arroz, 160g pollo, 75g pimiento rojo, 75g calabacín, 1 cdta AOVE",
+            snack: "3 tortitas arroz, 60g pavo +90%, 1 mandarina",
+            cena: "170g lubina, 150g patata, 100g brócoli, 50g zanahoria"
+          }
+        },
+        compra: {
+          "Carnes": ["Pechuga pollo 320g", "Pechuga pavo 300g", "Lomo cerdo 150g", "Ternera magra 150g", "Pavo +90% lonchas 240g"],
+          "Pescados": ["Merluza 500g", "Salmón 310g", "Lubina 340g"],
+          "Huevos y Lácteos": ["Huevos 8 uds + 200ml claras", "Queso batido 0% 600g", "Yogur griego ligero 400g"],
+          "Bebida vegetal": ["Bebida de avena 1L", "Proteína whey"],
+          "Hidratos": ["Arroz 205g", "Pasta 215g", "Patatas 790g", "Avena 190g", "Pan integral 1 paq", "Tortitas maíz/arroz 1 paq"],
+          "Legumbres": ["Alubias 1 bote (400g)", "Garbanzos 1 bote (400g)"],
+          "Verduras": ["Brócoli 330g", "Judías verdes 250g", "Calabacín 325g", "Espinacas 290g", "Espárragos verdes 300g", "Pimiento rojo 150g", "Champiñones 130g", "Zanahoria 175g", "Tomate 70g", "Cebolla 50g"],
+          "Fruta": ["Naranja 1 ud", "Fresas 100g", "Manzana 3 uds", "Pera 1 ud", "Plátano 2 uds", "Kiwi 1 ud", "Frutos rojos 100g", "Arándanos 100g", "Mandarina 1 ud"],
+          "Grasas": ["Aguacate 100g (1 ud)", "Almendras 55g", "Nueces 25g", "AOVE"]
+        },
+        batch: {
+          cantidades: [
+            "Arroz blanco: 205g", "Pasta: 215g", "Patata: 790g",
+            "Pollo: 320g", "Pavo: 300g", "Lomo cerdo: 150g", "Ternera magra: 150g",
+            "Merluza: 500g", "Salmón: 310g", "Lubina: 340g",
+            "Alubias: 180g", "Garbanzos: 180g",
+            "Brócoli: 330g", "Judías verdes: 250g", "Calabacín: 325g", "Espinacas: 290g",
+            "Espárragos verdes: 300g", "Pimiento rojo: 150g", "Champiñones: 130g", "Zanahoria: 175g", "Tomate: 70g", "Cebolla: 50g"
+          ],
+          tuppers: [
+            { id: "#1", titulo: "Lun Comida", detalle: "75g pasta + 150g pavo + 100g calabacín + 50g cebolla + AOVE", guardia: false },
+            { id: "#2", titulo: "Mar Comida", detalle: "65g arroz + 150g salmón + 150g brócoli + AOVE", guardia: false },
+            { id: "#3", titulo: "Mié Comida", detalle: "180g alubias + 150g lomo cerdo + 75g pimiento rojo + 75g zanahoria + AOVE", guardia: false },
+            { id: "#4", titulo: "Jue Comida", detalle: "75g pasta + 150g ternera + 80g brócoli + 70g champiñones + AOVE", guardia: false },
+            { id: "#5", titulo: "Vie Comida", detalle: "75g arroz + 160g pollo + 100g judías verdes + 50g zanahoria + AOVE", guardia: true },
+            { id: "#6", titulo: "Vie Cena", detalle: "65g pasta + 150g pavo + 150g calabacín + AOVE", guardia: true },
+            { id: "#7", titulo: "Vie Snack Extra", detalle: "200g queso batido 0% + 15g almendras + 1 plátano", guardia: true },
+            { id: "#8", titulo: "Sáb Comida", detalle: "180g garbanzos + 160g merluza + 80g espinacas + 70g tomate + AOVE", guardia: false },
+            { id: "#9", titulo: "Dom Comida", detalle: "65g arroz + 160g pollo + 75g pimiento rojo + 75g calabacín + AOVE", guardia: false }
+          ],
+          cronograma: [
+            { tiempo: "0-20'", tarea: "Cocer arroz (205g), pasta (215g) y patata (790g)" },
+            { tiempo: "20-45'", tarea: "Trocear verduras; hornear brócoli, calabacín, pimiento y espárragos" },
+            { tiempo: "45-80'", tarea: "Cocinar carnes: pollo, pavo, lomo y ternera" },
+            { tiempo: "80-100'", tarea: "Saltear judías, espinacas, champiñones, zanahoria y cebolla" },
+            { tiempo: "100-120'", tarea: "Escurrir legumbres, montar tuppers #1 al #9 y separar los de Guardia" }
+          ]
+        }
+      },
+
+      "2G_A": {
+        id: "2G_A",
+        label: "Semana 2 - Guardias A",
+        badge: "2 guardias: lunes y jueves | 3 entrenos",
+        icon: "🔥",
+        gradient: "from-orange-500 to-rose-500",
+        guardiaDays: ["Lun", "Jue"],
+        salienteDays: ["Mar", "Vie"],
+        sessionIds: ["A", "B", "C"],
+        menu: {
+          Lun: {
+            desayuno: "50g avena, 1 cazo whey, 100g fresas, 10g nueces, bebida de avena",
+            comida: "75g arroz, 160g pollo, 150g brócoli, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 manzana, café con bebida de avena",
+            snackExtra: "200g queso batido 0%, 15g almendras, 1 plátano",
+            cena: "65g pasta, 150g pavo, 150g calabacín, 1 cdta AOVE"
+          },
+          Mar: {
+            desayuno: "2 tostadas integrales, 2 huevos, 50g aguacate, café con bebida de avena",
+            comida: "180g lentejas, 160g merluza, 100g judías verdes, 50g zanahoria, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 100g piña, 15g nueces",
+            cena: "170g lubina, 150g patata, 100g calabacín, 50g cebolla"
+          },
+          Mié: {
+            desayuno: "200g yogur griego ligero, 40g avena, 1 kiwi, 10g almendras",
+            comida: "75g pasta, 150g ternera magra, 75g pimiento rojo, 75g calabacín, 1 cdta AOVE",
+            snack: "200g yogur griego ligero, 1 plátano, 15g almendras",
+            cena: "160g salmón, 180g patata, 150g judías verdes"
+          },
+          Jue: {
+            desayuno: "2 tostadas integrales, 60g pavo +90%, 50g aguacate, tomate, café con bebida de avena",
+            comida: "200g garbanzos, 160g lomo cerdo, 150g espárragos verdes, 1 cdta AOVE",
+            snack: "3 tortitas arroz, 60g pavo +90%, 1 pera, café con bebida de avena",
+            snackExtra: "200g yogur griego ligero, 15g nueces, 1 manzana",
+            cena: "55g arroz, 150g pollo, 150g judías verdes, 1 cdta AOVE"
+          },
+          Vie: {
+            desayuno: "50g avena, 200ml bebida de avena, 1 cazo whey, 100g arándanos",
+            comida: "55g arroz, 160g pavo, 150g espinacas, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 100g arándanos, 15g almendras",
+            cena: "2 huevos, 100ml claras, 60g champiñones, 60g espárragos verdes, 1 tostada integral"
+          },
+          Sáb: {
+            desayuno: "2 tostadas integrales, 2 huevos, tomate, café con bebida de avena",
+            comida: "75g pasta, 150g lomo cerdo, 100g brócoli, 50g zanahoria, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 naranja",
+            cena: "170g merluza, 160g patata, 80g espinacas, 70g tomate"
+          },
+          Dom: {
+            desayuno: "200g queso batido 0%, 45g avena, 1/2 plátano, 10g nueces",
+            comida: "65g arroz, 160g salmón, 150g espárragos verdes, 1 cdta AOVE",
+            snack: "1 cazo whey, 250ml bebida de avena, 100g frutos rojos",
+            cena: "170g lubina, 150g patata, 75g calabacín, 75g pimiento rojo"
+          }
+        },
+        compra: {
+          "Carnes": ["Pechuga pollo 310g", "Pechuga pavo 310g", "Lomo cerdo 310g", "Ternera magra 150g", "Pavo +90% lonchas 240g"],
+          "Pescados": ["Merluza 330g", "Salmón 320g", "Lubina 340g"],
+          "Huevos y Lácteos": ["Huevos 6 uds + 100ml claras", "Queso batido 0% 800g", "Yogur griego ligero 600g"],
+          "Bebida vegetal": ["Bebida de avena 1L", "Proteína whey"],
+          "Hidratos": ["Arroz 250g", "Pasta 215g", "Patatas 640g", "Avena 185g", "Pan integral 1 paq", "Tortitas maíz/arroz 1 paq"],
+          "Legumbres": ["Lentejas 1 bote (400g)", "Garbanzos 1 bote (400g)"],
+          "Verduras": ["Brócoli 250g", "Judías verdes 400g", "Calabacín 400g", "Espinacas 230g", "Espárragos verdes 360g", "Pimiento rojo 150g", "Champiñones 60g", "Zanahoria 100g", "Tomate 70g", "Cebolla 50g"],
+          "Fruta": ["Fresas 100g", "Manzana 2 uds", "Plátano 3 uds", "Piña 100g", "Kiwi 1 ud", "Pera 1 ud", "Arándanos 200g", "Naranja 1 ud", "Frutos rojos 100g"],
+          "Grasas": ["Aguacate 100g (1 ud)", "Nueces 50g", "Almendras 55g", "AOVE"]
+        },
+        batch: {
+          cantidades: [
+            "Arroz blanco: 250g", "Pasta: 215g", "Patata: 640g",
+            "Pollo: 310g", "Pavo: 310g", "Lomo cerdo: 310g", "Ternera magra: 150g",
+            "Merluza: 330g", "Salmón: 320g", "Lubina: 340g",
+            "Lentejas: 180g", "Garbanzos: 200g",
+            "Brócoli: 250g", "Judías verdes: 400g", "Calabacín: 400g", "Espinacas: 230g",
+            "Espárragos verdes: 360g", "Pimiento rojo: 150g", "Champiñones: 60g", "Zanahoria: 100g", "Tomate: 70g", "Cebolla: 50g"
+          ],
+          tuppers: [
+            { id: "#1", titulo: "Lun Comida", detalle: "75g arroz + 160g pollo + 150g brócoli + AOVE", guardia: true },
+            { id: "#2", titulo: "Lun Cena", detalle: "65g pasta + 150g pavo + 150g calabacín + AOVE", guardia: true },
+            { id: "#3", titulo: "Lun Snack Extra", detalle: "200g queso batido 0% + 15g almendras + 1 plátano", guardia: true },
+            { id: "#4", titulo: "Mar Comida", detalle: "180g lentejas + 160g merluza + 100g judías verdes + 50g zanahoria + AOVE", guardia: false },
+            { id: "#5", titulo: "Mié Comida", detalle: "75g pasta + 150g ternera + 75g pimiento rojo + 75g calabacín + AOVE", guardia: false },
+            { id: "#6", titulo: "Jue Comida", detalle: "200g garbanzos + 160g lomo cerdo + 150g espárragos verdes + AOVE", guardia: true },
+            { id: "#7", titulo: "Jue Cena", detalle: "55g arroz + 150g pollo + 150g judías verdes + AOVE", guardia: true },
+            { id: "#8", titulo: "Jue Snack Extra", detalle: "200g yogur griego ligero + 15g nueces + 1 manzana", guardia: true },
+            { id: "#9", titulo: "Vie Comida", detalle: "55g arroz + 160g pavo + 150g espinacas + AOVE", guardia: false },
+            { id: "#10", titulo: "Sáb Comida", detalle: "75g pasta + 150g lomo cerdo + 100g brócoli + 50g zanahoria + AOVE", guardia: false }
+          ],
+          cronograma: [
+            { tiempo: "0-20'", tarea: "Cocer arroz (250g), pasta (215g) y patata (640g)" },
+            { tiempo: "20-45'", tarea: "Hornear brócoli, calabacín, pimiento y espárragos" },
+            { tiempo: "45-80'", tarea: "Cocinar pollo, pavo, lomo y ternera en sartén/plancha" },
+            { tiempo: "80-100'", tarea: "Saltear judías, espinacas, champiñones, zanahoria y cebolla" },
+            { tiempo: "100-120'", tarea: "Montar tuppers #1 al #10 y separar los de Lunes y Jueves (Guardia)" }
+          ]
+        }
+      },
+
+      "2G_B": {
+        id: "2G_B",
+        label: "Semana 2 - Guardias B",
+        badge: "2 guardias: martes y sábado | 3 entrenos",
+        icon: "⚡",
+        gradient: "from-violet-500 to-fuchsia-500",
+        guardiaDays: ["Mar", "Sáb"],
+        salienteDays: ["Mié", "Dom"],
+        sessionIds: ["A", "B", "C"],
+        menu: {
+          Lun: {
+            desayuno: "50g avena, 1 cazo whey, 100g arándanos, 10g almendras, bebida de avena",
+            comida: "75g pasta, 150g pavo, 75g pimiento rojo, 75g calabacín, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 manzana",
+            cena: "160g salmón, 200g patata, 100g brócoli"
+          },
+          Mar: {
+            desayuno: "2 tostadas integrales, 2 huevos, 50g aguacate, café con bebida de avena",
+            comida: "75g arroz, 160g pollo, 150g brócoli, 1 cdta AOVE",
+            snack: "3 tortitas maíz, 60g pavo +90%, 1 naranja, café con bebida de avena",
+            snackExtra: "200g queso batido 0%, 15g almendras, 1 plátano",
+            cena: "65g pasta, 150g pavo, 150g judías verdes, 1 cdta AOVE"
+          },
+          Mié: {
+            desayuno: "200g yogur griego ligero, 40g avena, 1 kiwi, 10g almendras",
+            comida: "180g lentejas, 150g merluza, 150g espinacas, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 100g piña, 15g nueces",
+            cena: "170g lubina, 150g patata, 100g calabacín, 50g cebolla"
+          },
+          Jue: {
+            desayuno: "2 tostadas integrales, 60g pavo +90%, 50g aguacate, tomate, café con bebida de avena",
+            comida: "75g pasta, 150g ternera magra, 75g champiñones, 75g judías verdes, 1 cdta AOVE",
+            snack: "200g yogur griego ligero, 1 plátano, 15g almendras",
+            cena: "170g merluza, 160g patata, 150g espárragos verdes"
+          },
+          Vie: {
+            desayuno: "50g avena, 1 huevo, 100ml claras, 100g fresas",
+            comida: "180g alubias blancas, 150g lomo cerdo, 100g judías verdes, 50g zanahoria, 1 cdta AOVE",
+            snack: "200g queso batido 0%, 15g almendras, 1 mandarina",
+            cena: "160g salmón, 180g patata, 75g pimiento rojo, 75g calabacín"
+          },
+          Sáb: {
+            desayuno: "50g avena, 200g queso batido 0%, 10g nueces, 1/2 plátano",
+            comida: "200g garbanzos, 160g pavo, 75g calabacín, 75g pimiento rojo, 1 cdta AOVE",
+            snack: "3 tortitas arroz, 60g pavo +90%, 1 pera, café con bebida de avena",
+            snackExtra: "200g yogur griego ligero, 15g nueces, 1 manzana",
+            cena: "55g arroz, 150g pollo, 100g brócoli, 50g zanahoria, 1 cdta AOVE"
+          },
+          Dom: {
+            desayuno: "2 tostadas integrales, 1 huevo, 100ml claras, tomate, café con bebida de avena",
+            comida: "65g arroz, 160g salmón, 150g espárragos verdes, 1 cdta AOVE",
+            snack: "200g yogur griego ligero, 100g frutos rojos, 15g almendras",
+            cena: "170g lubina, 150g patata, 100g pimiento rojo, 50g cebolla"
+          }
+        },
+        compra: {
+          "Carnes": ["Pechuga pollo 310g", "Pechuga pavo 460g", "Lomo cerdo 150g", "Ternera magra 150g", "Pavo +90% lonchas 240g"],
+          "Pescados": ["Merluza 320g", "Salmón 480g", "Lubina 340g"],
+          "Huevos y Lácteos": ["Huevos 4 uds + 200ml claras", "Queso batido 0% 600g", "Yogur griego ligero 800g"],
+          "Bebida vegetal": ["Bebida de avena 1L", "Proteína whey"],
+          "Hidratos": ["Arroz 195g", "Pasta 215g", "Patatas 840g", "Avena 190g", "Pan integral 1 paq", "Tortitas maíz/arroz 1 paq"],
+          "Legumbres": ["Lentejas 1 bote (400g)", "Garbanzos 1 bote (400g)", "Alubias blancas 1 bote (400g)"],
+          "Verduras": ["Brócoli 350g", "Judías verdes 325g", "Calabacín 325g", "Espinacas 150g", "Espárragos verdes 300g", "Pimiento rojo 325g", "Champiñones 75g", "Zanahoria 100g", "Cebolla 100g"],
+          "Fruta": ["Arándanos 100g", "Manzana 2 uds", "Naranja 1 ud", "Plátano 3 uds", "Kiwi 1 ud", "Piña 100g", "Fresas 100g", "Mandarina 1 ud", "Pera 1 ud", "Frutos rojos 100g"],
+          "Grasas": ["Aguacate 100g (1 ud)", "Almendras 80g", "Nueces 40g", "AOVE"]
+        },
+        batch: {
+          cantidades: [
+            "Arroz blanco: 195g", "Pasta: 215g", "Patata: 840g",
+            "Pollo: 310g", "Pavo: 460g", "Lomo cerdo: 150g", "Ternera magra: 150g",
+            "Merluza: 320g", "Salmón: 480g", "Lubina: 340g",
+            "Lentejas: 180g", "Garbanzos: 200g", "Alubias blancas: 180g",
+            "Brócoli: 350g", "Judías verdes: 325g", "Calabacín: 325g", "Espinacas: 150g",
+            "Espárragos verdes: 300g", "Pimiento rojo: 325g", "Champiñones: 75g", "Zanahoria: 100g", "Cebolla: 100g"
+          ],
+          tuppers: [
+            { id: "#1", titulo: "Lun Comida", detalle: "75g pasta + 150g pavo + 75g pimiento rojo + 75g calabacín + AOVE", guardia: false },
+            { id: "#2", titulo: "Mar Comida", detalle: "75g arroz + 160g pollo + 150g brócoli + AOVE", guardia: true },
+            { id: "#3", titulo: "Mar Cena", detalle: "65g pasta + 150g pavo + 150g judías verdes + AOVE", guardia: true },
+            { id: "#4", titulo: "Mar Snack Extra", detalle: "200g queso batido 0% + 15g almendras + 1 plátano", guardia: true },
+            { id: "#5", titulo: "Mié Comida", detalle: "180g lentejas + 150g merluza + 150g espinacas + AOVE", guardia: false },
+            { id: "#6", titulo: "Jue Comida", detalle: "75g pasta + 150g ternera + 75g champiñones + 75g judías verdes + AOVE", guardia: false },
+            { id: "#7", titulo: "Vie Comida", detalle: "180g alubias + 150g lomo cerdo + 100g judías verdes + 50g zanahoria + AOVE", guardia: false },
+            { id: "#8", titulo: "Sáb Comida", detalle: "200g garbanzos + 160g pavo + 75g calabacín + 75g pimiento rojo + AOVE", guardia: true },
+            { id: "#9", titulo: "Sáb Cena", detalle: "55g arroz + 150g pollo + 100g brócoli + 50g zanahoria + AOVE", guardia: true },
+            { id: "#10", titulo: "Sáb Snack Extra", detalle: "200g yogur griego ligero + 15g nueces + 1 manzana", guardia: true }
+          ],
+          cronograma: [
+            { tiempo: "0-20'", tarea: "Cocer arroz (195g), pasta (215g) y patata (840g)" },
+            { tiempo: "20-45'", tarea: "Hornear brócoli, calabacín, pimiento y espárragos" },
+            { tiempo: "45-80'", tarea: "Cocinar pollo, pavo, lomo y ternera en sartén/plancha" },
+            { tiempo: "80-100'", tarea: "Saltear judías, espinacas, champiñones, zanahoria y cebolla" },
+            { tiempo: "100-120'", tarea: "Montar tuppers #1 al #10 y separar los de Martes y Sábado (Guardia)" }
+          ]
+        }
+      }
+    };
+
+    // =========================================================
+    // ESTADO Y PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================
+    const STORAGE_KEY = "mi_plan_semanal_pro_v2";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { selectedWeek: null, checked: {} };
+      } catch (e) {
+        return { selectedWeek: null, checked: {} };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    let appState = loadState();
+    let currentWeekId = appState.selectedWeek && PLAN_DATA[appState.selectedWeek] ? appState.selectedWeek : null;
+    let currentTab = "menu";
+    let currentDay = getTodaySpanish();
+    let currentSessionId = "A";
+    let pendingModalAction = null;
+
+    function getTodaySpanish() {
+      const map = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+      return map[new Date().getDay()];
+    }
+
+    function isChecked(key) {
+      return !!appState.checked[key];
+    }
+
+    const CHECK_SVG = `<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`;
+
+    // =========================================================
+    // PROGRESO EN CABECERA (ACTUALIZACIÓN SIN RE-RENDER)
+    // =========================================================
+    function updateHeaderProgress() {
+      const wrap = document.getElementById("header-progress-wrap");
+      const fill = document.getElementById("header-progress-fill");
+      const label = document.getElementById("header-progress-label");
+      const week = PLAN_DATA[currentWeekId];
+      if (!week) return;
+
+      let total = 0;
+      let done = 0;
+
+      if (currentTab === "menu") {
+        wrap.classList.add("hidden");
+        label.classList.add("hidden");
+        return;
+      }
+
+      wrap.classList.remove("hidden");
+      label.classList.remove("hidden");
+
+      if (currentTab === "entreno") {
+        const session = SESSIONS[currentSessionId];
+        if (session.tipo === "gym") {
+          session.ejercicios.forEach((ej, eIdx) => {
+            for (let s = 1; s <= ej.numSets; s++) {
+              total++;
+              if (isChecked(`set_${currentWeekId}_${currentSessionId}_${eIdx}_${s}`)) done++;
+            }
+          });
+        } else {
+          session.opciones.forEach((_, oIdx) => {
+            total++;
+            if (isChecked(`run_${currentWeekId}_${oIdx}`)) done++;
+          });
+        }
+      } else if (currentTab === "compra") {
+        Object.entries(week.compra).forEach(([cat, items]) => {
+          items.forEach((_, idx) => {
+            total++;
+            if (isChecked(`compra_${currentWeekId}_${cat}_${idx}`)) done++;
+          });
+        });
+      } else if (currentTab === "batch") {
+        week.batch.cantidades.forEach((_, i) => { total++; if (isChecked(`bc_cant_${currentWeekId}_${i}`)) done++; });
+        week.batch.tuppers.forEach((_, i) => { total++; if (isChecked(`bc_tup_${currentWeekId}_${i}`)) done++; });
+        week.batch.cronograma.forEach((_, i) => { total++; if (isChecked(`bc_cro_${currentWeekId}_${i}`)) done++; });
+      }
+
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      fill.style.width = `${pct}%`;
+      label.textContent = `${pct}%`;
+    }
+
+    // =========================================================
+    // PANTALLA INICIAL (SELECTOR DE SEMANAS)
+    // =========================================================
+    function renderWeekSelector() {
+      const container = document.getElementById("week-buttons-container");
+      const order = ["1G_A", "1G_B", "2G_A", "2G_B"];
+      container.innerHTML = order.map(id => {
+        const w = PLAN_DATA[id];
+        return `
+          <button onclick="selectWeek('${id}')" class="w-full premium-card p-4 flex items-center gap-3.5 text-left press-effect">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${w.gradient} text-white flex items-center justify-center text-2xl shadow-sm flex-shrink-0">
+              ${w.icon}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="text-[16px] font-bold text-slate-900 truncate">${w.label}</div>
+              <div class="text-[12px] font-semibold text-slate-500 mt-0.5 truncate">${w.badge}</div>
+            </div>
+            <div class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 flex-shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+              </svg>
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function openMainApp() {
+      document.getElementById("week-selector-screen").classList.add("hidden");
+      document.getElementById("main-app-screen").classList.remove("hidden");
+      document.getElementById("header-week-badge").textContent = PLAN_DATA[currentWeekId].label;
+      if (!PLAN_DATA[currentWeekId].sessionIds.includes(currentSessionId)) {
+        currentSessionId = "A";
+      }
+      updateTabUI();
+      renderSubSelector();
+      renderContent();
+      updateHeaderProgress();
+    }
+
+    function selectWeek(weekId) {
+      currentWeekId = weekId;
+      appState.selectedWeek = weekId;
+      saveState();
+      currentTab = "menu";
+      openMainApp();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    document.getElementById("back-to-weeks-btn").addEventListener("click", () => {
+      document.getElementById("main-app-screen").classList.add("hidden");
+      document.getElementById("week-selector-screen").classList.remove("hidden");
+    });
+
+    // =========================================================
+    // NAVEGACIÓN DE PESTAÑAS
+    // =========================================================
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentTab = btn.dataset.tab;
+        updateTabUI();
+        renderSubSelector();
+        renderContent();
+        updateHeaderProgress();
+        window.scrollTo({ top: 0, behavior: "instant" });
+      });
+    });
+
+    function updateTabUI() {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === currentTab;
+        btn.classList.toggle("active", active);
+        btn.classList.toggle("text-slate-400", !active);
+      });
+      const showSub = currentTab === "menu" || currentTab === "entreno";
+      document.getElementById("sub-selector-wrapper").classList.toggle("hidden", !showSub);
+    }
+
+    // =========================================================
+    // SUB-SELECTOR (DÍAS PARA MENÚ / SESIONES PARA ENTRENO)
+    // =========================================================
+    function renderSubSelector() {
+      const container = document.getElementById("sub-selector");
+      const week = PLAN_DATA[currentWeekId];
+
+      if (currentTab === "menu") {
+        container.innerHTML = DAYS.map(d => {
+          const active = d.key === currentDay;
+          const isGuardia = week.guardiaDays.includes(d.key);
+          const isSaliente = week.salienteDays.includes(d.key);
+
+          let cls = "flex-1 min-w-[42px] h-[46px] rounded-2xl flex flex-col items-center justify-center press-effect ";
+          if (active) {
+            cls += isGuardia
+              ? "bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-md"
+              : "bg-gradient-to-br from-indigo-600 to-indigo-500 text-white shadow-md";
+          } else {
+            cls += isGuardia
+              ? "bg-[#FFF7ED] text-orange-600 border border-orange-200/70"
+              : isSaliente
+                ? "bg-[#EEF2FF] text-indigo-600 border border-indigo-200/70"
+                : "bg-white text-slate-700 border border-slate-200/70";
+          }
+
+          let dot = `<span class="w-1.5 h-1.5 mt-1 rounded-full opacity-0"></span>`;
+          if (isGuardia) dot = `<span class="w-1.5 h-1.5 mt-1 rounded-full ${active ? 'bg-white' : 'bg-orange-500'}"></span>`;
+          else if (isSaliente) dot = `<span class="w-1.5 h-1.5 mt-1 rounded-full ${active ? 'bg-white' : 'bg-indigo-500'}"></span>`;
+
+          return `
+            <button onclick="selectDay('${d.key}')" class="${cls}">
+              <span class="text-[13px] font-bold leading-none">${d.short}</span>
+              ${dot}
+            </button>
+          `;
+        }).join("");
+      } else if (currentTab === "entreno") {
+        container.innerHTML = week.sessionIds.map(sid => {
+          const s = SESSIONS[sid];
+          const active = sid === currentSessionId;
+          const cls = active
+            ? "flex-1 px-3 h-[40px] rounded-2xl text-[13px] font-bold text-white shadow-md bg-gradient-to-r from-indigo-600 to-emerald-500 press-effect whitespace-nowrap"
+            : "flex-1 px-3 h-[40px] rounded-2xl text-[13px] font-semibold text-slate-600 bg-white border border-slate-200/70 press-effect whitespace-nowrap";
+          return `<button onclick="selectSession('${sid}')" class="${cls}">${s.short}</button>`;
+        }).join("");
+      }
+    }
+
+    function selectDay(dayKey) {
+      currentDay = dayKey;
+      renderSubSelector();
+      renderContent();
+    }
+
+    function selectSession(sid) {
+      currentSessionId = sid;
+      renderSubSelector();
+      renderContent();
+      updateHeaderProgress();
+    }
+
+    // =========================================================
+    // RENDERIZADO DE LAS 4 PESTAÑAS
+    // =========================================================
+    function renderContent() {
+      const container = document.getElementById("app-content");
+      const week = PLAN_DATA[currentWeekId];
+
+      if (currentTab === "menu") container.innerHTML = renderMenuTab(week);
+      else if (currentTab === "entreno") container.innerHTML = renderEntrenoTab(week);
+      else if (currentTab === "compra") container.innerHTML = renderCompraTab(week);
+      else if (currentTab === "batch") container.innerHTML = renderBatchTab(week);
+    }
+
+    // --- 1. MENÚ ---
+    function renderMenuTab(week) {
+      const dayMenu = week.menu[currentDay];
+      const isGuardia = week.guardiaDays.includes(currentDay);
+      const isSaliente = week.salienteDays.includes(currentDay);
+
+      const meals = [
+        { label: "Desayuno", text: dayMenu.desayuno, accent: "text-indigo-600", border: "" },
+        { label: "Comida", text: dayMenu.comida, accent: "text-emerald-600", border: "" },
+        { label: "Snack", text: dayMenu.snack, accent: "text-sky-600", border: "" }
+      ];
+      if (dayMenu.snackExtra) {
+        meals.push({ label: "Snack Extra · Guardia", text: dayMenu.snackExtra, accent: "text-orange-600", border: "border-orange-200 bg-orange-50/40" });
+      }
+      meals.push({ label: "Cena", text: dayMenu.cena, accent: "text-violet-600", border: "" });
+
+      return `
+        <div class="fade-in space-y-3">
+          ${isGuardia ? `
+            <div class="rounded-2xl px-4 py-2.5 bg-gradient-to-r from-orange-500/12 to-amber-500/12 border border-orange-200/80 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+              <span class="text-[13px] font-bold text-orange-700">${currentDay} · Guardia 24h</span>
+            </div>
+          ` : isSaliente ? `
+            <div class="rounded-2xl px-4 py-2.5 bg-indigo-50 border border-indigo-200/70 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+              <span class="text-[13px] font-bold text-indigo-700">${currentDay} · Saliente</span>
+            </div>
+          ` : ""}
+
+          ${meals.map(m => `
+            <div class="premium-card p-4 ${m.border}">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider ${m.accent} mb-1">
+                ${m.label}
+              </div>
+              <div class="text-[15px] leading-snug text-slate-800 font-medium">
+                ${m.text}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    // --- 2. ENTRENO (POR SESIÓN + PULSADOR DE SERIES) ---
+    function renderEntrenoTab() {
+      const session = SESSIONS[currentSessionId];
+
+      if (session.tipo === "running") {
+        return `
+          <div class="fade-in space-y-3">
+            <div class="premium-card p-4 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Cardio</div>
+                <h2 class="text-[18px] font-extrabold text-slate-900">${session.titulo}</h2>
+              </div>
+              <button onclick="askResetSession()" class="text-[12px] font-semibold text-rose-500 bg-rose-50 px-3 py-1.5 rounded-full press-effect">
+                Reiniciar
+              </button>
+            </div>
+
+            <div class="space-y-3">
+              ${session.opciones.map((op, oIdx) => {
+                const key = `run_${currentWeekId}_${oIdx}`;
+                const checked = isChecked(key);
+                return `
+                  <button onclick="toggleDomCheck(this, '${key}')" class="w-full premium-card p-4 flex items-center gap-3.5 text-left press-effect">
+                    <div class="ios-check ${checked ? 'checked' : ''}">${CHECK_SVG}</div>
+                    <div class="flex-1 min-w-0">
+                      <div class="check-text text-[15px] font-bold ${checked ? 'item-checked-text' : 'text-slate-900'}">${op.titulo}</div>
+                      <div class="check-text text-[14px] mt-0.5 ${checked ? 'item-checked-text' : 'text-slate-600'}">${op.detalle}</div>
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="fade-in space-y-3">
+          <div class="premium-card p-4 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Fuerza</div>
+              <h2 class="text-[17px] font-extrabold text-slate-900 truncate">${session.titulo}</h2>
+            </div>
+            <button onclick="askResetSession()" class="text-[12px] font-semibold text-rose-500 bg-rose-50 px-3 py-1.5 rounded-full press-effect flex-shrink-0">
+              Reiniciar sesión
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            ${session.ejercicios.map((ej, eIdx) => {
+              let completedSets = 0;
+              for (let s = 1; s <= ej.numSets; s++) {
+                if (isChecked(`set_${currentWeekId}_${currentSessionId}_${eIdx}_${s}`)) completedSets++;
+              }
+              const allDone = completedSets === ej.numSets;
+
+              return `
+                <div class="premium-card p-4 flex items-center justify-between gap-3" data-ex-card="${eIdx}">
+                  <div class="flex-1 min-w-0">
+                    <div class="ex-title text-[15px] font-bold leading-snug ${allDone ? 'item-checked-text' : 'text-slate-900'}">${eIdx + 1}. ${ej.nombre}</div>
+                    <div class="text-[13px] font-semibold text-indigo-600 mt-0.5">${ej.series}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-shrink-0">
+                    ${[1, 2, 3].map(s => {
+                      const key = `set_${currentWeekId}_${currentSessionId}_${eIdx}_${s}`;
+                      const done = isChecked(key);
+                      return `
+                        <button type="button" onclick="toggleSetBtn(this, '${key}', ${eIdx}, ${ej.numSets})" class="set-btn ${done ? 'done' : ''}" aria-label="Serie ${s}">
+                          ${s}
+                        </button>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- 3. COMPRA ---
+    function renderCompraTab(week) {
+      const categories = Object.entries(week.compra);
+      return `
+        <div class="fade-in space-y-4">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-[20px] font-extrabold text-slate-900">Lista de la compra</h2>
+            <button onclick="askResetCompra()" class="text-[12px] font-semibold text-rose-500 bg-rose-50 px-3 py-1.5 rounded-full press-effect">
+              Desmarcar todo
+            </button>
+          </div>
+
+          ${categories.map(([cat, items]) => `
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-2 mb-1.5">
+                ${cat}
+              </div>
+              <div class="premium-card overflow-hidden divide-y divide-slate-100">
+                ${items.map((item, idx) => {
+                  const key = `compra_${currentWeekId}_${cat}_${idx}`;
+                  const checked = isChecked(key);
+                  return `
+                    <button type="button" onclick="toggleDomCheck(this, '${key}')" class="w-full px-4 py-3 flex items-center gap-3 text-left active:bg-slate-50 transition-colors">
+                      <div class="ios-check ${checked ? 'checked' : ''}">${CHECK_SVG}</div>
+                      <span class="check-text text-[15px] font-medium ${checked ? 'item-checked-text' : 'text-slate-800'}">${item}</span>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    // --- 4. BATCH COOKING ---
+    function renderBatchTab(week) {
+      return `
+        <div class="fade-in space-y-5">
+          <!-- Bloque 1: Cantidades a preparar -->
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-2 mb-1.5">
+              Cantidades a preparar
+            </div>
+            <div class="premium-card overflow-hidden divide-y divide-slate-100">
+              ${week.batch.cantidades.map((item, idx) => {
+                const key = `bc_cant_${currentWeekId}_${idx}`;
+                const checked = isChecked(key);
+                return `
+                  <button type="button" onclick="toggleDomCheck(this, '${key}')" class="w-full px-4 py-3 flex items-center gap-3 text-left active:bg-slate-50 transition-colors">
+                    <div class="ios-check ${checked ? 'checked' : ''}">${CHECK_SVG}</div>
+                    <span class="check-text text-[14px] font-medium ${checked ? 'item-checked-text' : 'text-slate-800'}">${item}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- Bloque 2: Tuppers -->
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-2 mb-1.5">
+              Tuppers
+            </div>
+            <div class="premium-card overflow-hidden divide-y divide-slate-100">
+              ${week.batch.tuppers.map((t, idx) => {
+                const key = `bc_tup_${currentWeekId}_${idx}`;
+                const checked = isChecked(key);
+                return `
+                  <button type="button" onclick="toggleDomCheck(this, '${key}')" class="w-full px-4 py-3 flex items-start gap-3 text-left active:bg-slate-50 transition-colors ${t.guardia ? 'bg-orange-50/45' : ''}">
+                    <div class="ios-check mt-0.5 ${checked ? 'checked' : ''}">${CHECK_SVG}</div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="check-text text-[14px] font-bold ${checked ? 'item-checked-text' : 'text-slate-900'}">${t.id} ${t.titulo}</span>
+                        ${t.guardia ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">GUARDIA</span>` : ""}
+                      </div>
+                      <div class="check-text text-[13px] leading-snug mt-0.5 ${checked ? 'item-checked-text' : 'text-slate-600'}">${t.detalle}</div>
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <!-- Bloque 3: Cronograma (2h) -->
+          <div>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 px-2 mb-1.5">
+              Cronograma (2 h)
+            </div>
+            <div class="premium-card overflow-hidden divide-y divide-slate-100">
+              ${week.batch.cronograma.map((c, idx) => {
+                const key = `bc_cro_${currentWeekId}_${idx}`;
+                const checked = isChecked(key);
+                return `
+                  <button type="button" onclick="toggleDomCheck(this, '${key}')" class="w-full px-4 py-3 flex items-start gap-3 text-left active:bg-slate-50 transition-colors">
+                    <div class="ios-check mt-0.5 ${checked ? 'checked' : ''}">${CHECK_SVG}</div>
+                    <div class="flex-1 min-w-0">
+                      <span class="inline-block text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md mb-1">${c.tiempo}</span>
+                      <div class="check-text text-[14px] font-medium leading-snug ${checked ? 'item-checked-text' : 'text-slate-800'}">${c.tarea}</div>
+                    </div>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // ACTUALIZACIÓN DIRECTA EN EL DOM (SIN RE-RENDER NI SALTO DE SCROLL)
+    // =========================================================
+    function toggleDomCheck(btnEl, key) {
+      const next = !isChecked(key);
+      appState.checked[key] = next;
+      saveState();
+
+      const checkCircle = btnEl.querySelector(".ios-check");
+      if (checkCircle) checkCircle.classList.toggle("checked", next);
+
+      btnEl.querySelectorAll(".check-text").forEach(el => {
+        el.classList.toggle("item-checked-text", next);
+      });
+
+      updateHeaderProgress();
+    }
+
+    function toggleSetBtn(btnEl, key, exIdx, totalSets) {
+      const next = !isChecked(key);
+      appState.checked[key] = next;
+      saveState();
+
+      btnEl.classList.toggle("done", next);
+
+      let doneCount = 0;
+      for (let s = 1; s <= totalSets; s++) {
+        if (isChecked(`set_${currentWeekId}_${currentSessionId}_${exIdx}_${s}`)) doneCount++;
+      }
+      const card = btnEl.closest(`[data-ex-card="${exIdx}"]`);
+      if (card) {
+        const title = card.querySelector(".ex-title");
+        if (title) title.classList.toggle("item-checked-text", doneCount === totalSets);
+      }
+
+      updateHeaderProgress();
+    }
+
+    // =========================================================
+    // MODAL DE REINICIO
+    // =========================================================
+    function openModal(title, desc, onConfirm) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-desc").textContent = desc;
+      pendingModalAction = onConfirm;
+      document.getElementById("confirm-modal").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("confirm-modal").classList.add("hidden");
+      pendingModalAction = null;
+    }
+
+    document.getElementById("modal-cancel-btn").addEventListener("click", closeModal);
+    document.getElementById("modal-confirm-btn").addEventListener("click", () => {
+      if (typeof pendingModalAction === "function") pendingModalAction();
+      closeModal();
+    });
+
+    function askResetCompra() {
+      openModal(
+        "Desmarcar todo",
+        "Se desmarcarán todos los productos de esta lista de la compra.",
+        () => {
+          const prefix = `compra_${currentWeekId}_`;
+          Object.keys(appState.checked).forEach(k => {
+            if (k.startsWith(prefix)) delete appState.checked[k];
+          });
+          saveState();
+          renderContent();
+          updateHeaderProgress();
+        }
+      );
+    }
+
+    function askResetSession() {
+      const s = SESSIONS[currentSessionId];
+      openModal(
+        "Reiniciar sesión",
+        `Se pondrán a 0 las series de ${s.short}.`,
+        () => {
+          const prefix = s.tipo === "gym"
+            ? `set_${currentWeekId}_${currentSessionId}_`
+            : `run_${currentWeekId}_`;
+          Object.keys(appState.checked).forEach(k => {
+            if (k.startsWith(prefix)) delete appState.checked[k];
+          });
+          saveState();
+          renderContent();
+          updateHeaderProgress();
+        }
+      );
+    }
+
+    // =========================================================
+    // INICIALIZACIÓN
+    // =========================================================
+    renderWeekSelector();
+    if (currentWeekId) {
+      openMainApp();
+    } else {
+      document.getElementById("week-selector-screen").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
